@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=2.0, minimum-scale=0.5">
+  <title>Свидание 💫</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #2b1b2c 0%, #3e2a3f 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      padding: 20px;
+      margin: 0;
+      box-shadow: inset 0 0 150px rgba(0,0,0,0.3);
+    }
+
+    .card {
+      background: rgba(255, 245, 250, 0.9);
+      backdrop-filter: blur(18px);
+      background: #fff5f9;
+      max-width: 500px;
+      width: 100%;
+      border-radius: 48px;
+      padding: 35px 25px 40px;
+      box-shadow: 0 35px 70px rgba(0, 0, 0, 0.4), 0 0 0 2px rgba(255, 180, 200, 0.5);
+      text-align: center;
+      transition: all 0.3s ease;
+      position: relative;
+      border: 1px solid rgba(255, 220, 240, 0.8);
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      color: #4a1e3a;
+      margin-bottom: 15px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-shadow: 2px 2px 0 rgba(255, 200, 220, 0.6);
+    }
+
+    .question-text {
+      font-size: 1.8rem;
+      font-weight: 400;
+      color: #5e2a47;
+      margin: 25px 0 20px;
+      line-height: 1.3;
+      min-height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      word-break: break-word;
+    }
+
+    .btn-group {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 25px;
+      flex-wrap: wrap;
+      margin: 25px 0 15px;
+      position: relative;
+    }
+
+    .btn {
+      border: none;
+      background: #f7c8d7;
+      color: #3d1228;
+      font-size: 1.5rem;
+      font-weight: bold;
+      padding: 16px 32px;
+      border-radius: 60px;
+      cursor: pointer;
+      background: #fbd1dc;
+      box-shadow: 0 8px 0 #c27a8c, 0 12px 20px rgba(0, 0, 0, 0.2);
+      transition: all 0.1s ease;
+      border: 2px solid #ffeef4;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-family: inherit;
+      min-width: 110px;
+    }
+
+    .btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #c27a8c, 0 8px 12px rgba(0,0,0,0.2);
+    }
+
+    .btn.yes {
+      background: #fbc2d2;
+    }
+
+    .btn.no {
+      background: #eacbd2;
+      transition: all 0.15s ease;
+    }
+
+    .date-selector, .address-input, .food-input {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      margin-top: 10px;
+    }
+
+    select, input {
+      font-size: 1.2rem;
+      padding: 14px 18px;
+      border-radius: 40px;
+      border: 2px solid #e6b0bf;
+      background: #fffafc;
+      outline: none;
+      width: 100%;
+      max-width: 280px;
+      text-align: center;
+      font-family: inherit;
+      color: #3e1e2b;
+      box-shadow: 0 6px 12px rgba(150, 70, 90, 0.15);
+    }
+
+    .final-message {
+      font-size: 1.9rem;
+      color: #9c3b5c;
+      background: rgba(255, 230, 240, 0.7);
+      padding: 20px;
+      border-radius: 30px;
+      margin: 20px 0;
+      font-style: italic;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .step-indicator {
+      font-size: 0.9rem;
+      color: #b2828c;
+      margin-top: 20px;
+      letter-spacing: 1px;
+    }
+
+    @media (max-width: 400px) {
+      .btn {
+        font-size: 1.2rem;
+        padding: 12px 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="card" id="app">
+  <!-- Динамический контент -->
+</div>
+
+<script>
+  (function() {
+    // Состояния
+    const STEPS = {
+      INITIAL: 0,
+      SERIOUS_QUESTION: 1,
+      DATE_PICKER: 2,
+      ADDRESS: 3,
+      FOOD: 4,
+      FINAL: 5
+    };
+
+    let currentStep = STEPS.INITIAL;
+    let selectedDate = '';
+    let address = '';
+    let foodChoice = '';
+
+    // Элементы
+    const app = document.getElementById('app');
+
+    // Функция убегания кнопки "Нет"
+    function runAwayNoButton(btnElement) {
+      if (!btnElement) return;
+      
+      const card = document.querySelector('.card');
+      const cardRect = card.getBoundingClientRect();
+      
+      // Максимальные смещения внутри карточки (с запасом)
+      const maxX = cardRect.width - btnElement.offsetWidth - 20;
+      const maxY = cardRect.height - btnElement.offsetHeight - 20;
+      
+      const randomX = Math.min(maxX, Math.max(10, Math.random() * maxX));
+      const randomY = Math.min(maxY, Math.max(10, Math.random() * maxY));
+      
+      btnElement.style.position = 'absolute';
+      btnElement.style.left = randomX + 'px';
+      btnElement.style.top = randomY + 'px';
+      btnElement.style.zIndex = '10';
+    }
+
+    // Рендеринг в зависимости от шага
+    function render() {
+      let html = '';
+      
+      // Шаг 0: Первый вопрос
+      if (currentStep === STEPS.INITIAL) {
+        html = `
+          <h1>💖</h1>
+          <div class="question-text">Пойдёшь со мной на свидание?</div>
+          <div class="btn-group" id="initial-buttons">
+            <button class="btn yes" id="yes-initial">Да</button>
+            <button class="btn no" id="no-initial">Нет</button>
+          </div>
+          <div class="step-indicator">нажми на сердечко</div>
+        `;
+      }
+      
+      // Шаг 1: "Ты серьёзно нажала?"
+      else if (currentStep === STEPS.SERIOUS_QUESTION) {
+        html = `
+          <h1>🤔</h1>
+          <div class="question-text">Ты серьёзно нажала?</div>
+          <div class="btn-group" id="serious-buttons">
+            <button class="btn yes" id="yes-serious">Да</button>
+            <button class="btn no" id="no-serious">Нет</button>
+          </div>
+          <div class="step-indicator">выбор за тобой</div>
+        `;
+      }
+      
+      // Шаг 2: Выбор даты
+      else if (currentStep === STEPS.DATE_PICKER) {
+        html = `
+          <h1>📅</h1>
+          <div class="question-text">Когда тебе удобно?</div>
+          <div class="date-selector">
+            <select id="date-select">
+              <option value="" disabled selected>Выбери день</option>
+              <option value="Сегодня">Сегодня ✨</option>
+              <option value="Завтра">Завтра 🌙</option>
+              <option value="В выходные">В выходные 🌸</option>
+              <option value="На следующей неделе">На следующей неделе 📆</option>
+            </select>
+            <button class="btn yes" id="confirm-date">Дальше</button>
+          </div>
+        `;
+      }
+      
+      // Шаг 3: Адрес
+      else if (currentStep === STEPS.ADDRESS) {
+        html = `
+          <h1>📍</h1>
+          <div class="question-text">Куда заехать?</div>
+          <div class="address-input">
+            <input type="text" id="address-field" placeholder="Твой адрес или место" value="${address}">
+            <button class="btn yes" id="confirm-address">Дальше</button>
+          </div>
+        `;
+      }
+      
+      // Шаг 4: Еда
+      else if (currentStep === STEPS.FOOD) {
+        html = `
+          <h1>🍽️</h1>
+          <div class="question-text">Что будешь есть?</div>
+          <div class="food-input">
+            <input type="text" id="food-field" placeholder="Твоё любимое блюдо" value="${foodChoice}">
+            <button class="btn yes" id="confirm-food">Завершить</button>
+          </div>
+        `;
+      }
+      
+      // Шаг 5: Финальное сообщение
+      else if (currentStep === STEPS.FINAL) {
+        html = `
+          <h1>💌</h1>
+          <div class="final-message">
+            Окей, подъеду!<br> ${selectedDate ? selectedDate : 'скоро'}<br>
+            ${address ? '📍 ' + address : ''}<br>
+            ${foodChoice ? '🍰 ' + foodChoice : ''}
+          </div>
+          <div style="font-size:2rem; margin-top:15px;">🌸✨</div>
+          <div class="step-indicator">жду встречи 💕</div>
+        `;
+      }
+
+      app.innerHTML = html;
+      attachEventListeners();
+    }
+
+    function attachEventListeners() {
+      // ---- Шаг 0 ----
+      const yesInitial = document.getElementById('yes-initial');
+      const noInitial = document.getElementById('no-initial');
+      
+      if (yesInitial) {
+        yesInitial.addEventListener('click', () => {
+          currentStep = STEPS.SERIOUS_QUESTION;
+          render();
+        });
+      }
+      
+      if (noInitial) {
+        noInitial.addEventListener('mouseenter', (e) => {
+          runAwayNoButton(e.target);
+        });
+        // Также для тач-устройств
+        noInitial.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          runAwayNoButton(e.target);
+        });
+        // Клик тоже обрабатываем, чтобы не сработал случайно
+        noInitial.addEventListener('click', (e) => {
+          runAwayNoButton(e.target);
+        });
+      }
+
+      // ---- Шаг 1 (серьёзно) ----
+      const yesSerious = document.getElementById('yes-serious');
+      const noSerious = document.getElementById('no-serious');
+      
+      if (yesSerious) {
+        yesSerious.addEventListener('click', () => {
+          currentStep = STEPS.DATE_PICKER;
+          render();
+        });
+      }
+      
+      if (noSerious) {
+        noSerious.addEventListener('mouseenter', (e) => {
+          runAwayNoButton(e.target);
+        });
+        noSerious.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          runAwayNoButton(e.target);
+        });
+        noSerious.addEventListener('click', (e) => {
+          runAwayNoButton(e.target);
+        });
+      }
+
+      // ---- Шаг 2: дата ----
+      const confirmDateBtn = document.getElementById('confirm-date');
+      const dateSelect = document.getElementById('date-select');
+      
+      if (confirmDateBtn && dateSelect) {
+        confirmDateBtn.addEventListener('click', () => {
+          if (dateSelect.value) {
+            selectedDate = dateSelect.value;
+            currentStep = STEPS.ADDRESS;
+            render();
+          } else {
+            alert('Выбери дату, красотка 💖');
+          }
+        });
+      }
+
+      // ---- Шаг 3: адрес ----
+      const confirmAddressBtn = document.getElementById('confirm-address');
+      const addressField = document.getElementById('address-field');
+      
+      if (confirmAddressBtn && addressField) {
+        confirmAddressBtn.addEventListener('click', () => {
+          const val = addressField.value.trim();
+          if (val) {
+            address = val;
+            currentStep = STEPS.FOOD;
+            render();
+          } else {
+            alert('Напиши адрес, чтобы я знал куда ехать 🏡');
+          }
+        });
+      }
+
+      // ---- Шаг 4: еда ----
+      const confirmFoodBtn = document.getElementById('confirm-food');
+      const foodField = document.getElementById('food-field');
+      
+      if (confirmFoodBtn && foodField) {
+        confirmFoodBtn.addEventListener('click', () => {
+          const val = foodField.value.trim();
+          if (val) {
+            foodChoice = val;
+            currentStep = STEPS.FINAL;
+            render();
+          } else {
+            alert('Скажи, что любишь покушать 🍜');
+          }
+        });
+      }
+    }
+
+    // Запуск первого рендера
+    render();
+
+    // Дополнительно: чтобы кнопка "Нет" не улетала за пределы при ресайзе - пересчитываем позиции при необходимости
+    window.addEventListener('resize', () => {
+      const noButtons = document.querySelectorAll('.btn.no');
+      noButtons.forEach(btn => {
+        if (btn.style.position === 'absolute') {
+          // сбросим чтобы не выходило за границы
+          const card = document.querySelector('.card');
+          if (!card) return;
+          const cardRect = card.getBoundingClientRect();
+          const btnRect = btn.getBoundingClientRect();
+          let left = parseFloat(btn.style.left) || 0;
+          let top = parseFloat(btn.style.top) || 0;
+          
+          const maxX = cardRect.width - btnRect.width - 10;
+          const maxY = cardRect.height - btnRect.height - 10;
+          
+          if (left > maxX) left = maxX;
+          if (left < 10) left = 10;
+          if (top > maxY) top = maxY;
+          if (top < 10) top = 10;
+          
+          btn.style.left = left + 'px';
+          btn.style.top = top + 'px';
+        }
+      });
+    });
+  })();
+</script>
+</body>
+  </html>
